@@ -1,8 +1,6 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime, date
-import altair as alt
-import numpy as np
 
 # --- File to store data ---
 DATA_FILE = "data.csv"
@@ -41,39 +39,52 @@ if st.sidebar.button("Add Note 🚀"):
 df["created_date"] = pd.to_datetime(df["created_date"], errors="coerce")
 df["due_date"] = pd.to_datetime(df["due_date"], errors="coerce")
 
-# --- Function to calculate blob size based on time remaining ---
+# --- Calculate blob size based on days remaining ---
 def blob_size(row):
     if pd.notna(row["due_date"]):
         days_left = (row["due_date"] - datetime.now()).days
-        return max(10, days_left * 3)  # scaling factor
+        days_left = max(days_left, 0)  # no negativos
+        return 30 + (30 - min(days_left, 30))  # más grande cuanto menos tiempo quede
     else:
-        return 10  # default size
+        return 30
 
-# --- Prepare blobs ---
+# --- Display blobs ---
+st.subheader("🫧 Your Notes as Cosmic Blobs")
+
 if not df.empty:
-    viz_df = df.copy()
-    viz_df["blob_size"] = viz_df.apply(blob_size, axis=1)
-
-    # Random positions for the blobs to cluster together
-    np.random.seed(42)
-    viz_df["x"] = np.random.normal(loc=0, scale=1, size=len(viz_df))
-    viz_df["y"] = np.random.normal(loc=0, scale=1, size=len(viz_df))
-
-    # Plot
-    chart = alt.Chart(viz_df).mark_circle(opacity=0.7).encode(
-        x="x",
-        y="y",
-        size=alt.Size("blob_size:Q", legend=None),
-        color=alt.Color("category:N", legend=None),
-        tooltip=["title", "description", "category", "created_date", "due_date"]
-    ).properties(
-        width=700,
-        height=500,
-        title="🫧 Your Notes as Cosmic Blobs"
-    )
-
-    st.altair_chart(chart, use_container_width=True)
-
+    blobs_html = "<div style='display:flex; flex-wrap: wrap; gap: 15px;'>"
+    for idx, row in df.iterrows():
+        size = blob_size(row)
+        color = {
+            "Urgent 🔴": "red",
+            "Ideas 🔵": "blue",
+            "Tasks 🟢": "green",
+            "Inspiration 🟣": "purple"
+        }.get(row["category"], "gray")
+        
+        # Tooltip con detalles
+        tooltip = f"{row['title']} ({row['category']})\nDue: {row['due_date']}\nCreated: {row['created_date']}\n{row['description']}"
+        tooltip = tooltip.replace("\n", " | ")
+        
+        blob_div = f"""
+        <div title="{tooltip}" 
+             style="
+                 width:{size}px;
+                 height:{size}px;
+                 background-color:{color};
+                 border-radius:50%;
+                 display:inline-block;
+                 text-align:center;
+                 vertical-align:middle;
+                 cursor: pointer;
+                 ">
+        </div>
+        """
+        blobs_html += blob_div
+    blobs_html += "</div>"
+    
+    st.markdown(blobs_html, unsafe_allow_html=True)
+    
     st.subheader("Table of Notes")
     st.dataframe(df)
 else:
