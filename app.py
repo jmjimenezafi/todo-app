@@ -44,35 +44,28 @@ def blob_size(row):
     if pd.notna(row["due_date"]):
         days_left = (row["due_date"] - datetime.now()).days
         days_left = max(days_left, 0)
-        return 30 + (30 - min(days_left, 30))  # más grande cuanto menos días
+        return 80 + (50 - min(days_left, 50))  # más grande cuanto menos días
     else:
-        return 30
+        return 60
 
 # --- Display blobs ---
 st.subheader("🫧 Your Notes as Cosmic Blobs")
 
 if not df.empty:
     colors = {
-        "Urgent 🔴": "red",
-        "Ideas 🔵": "blue",
-        "Tasks 🟢": "green",
-        "Inspiration 🟣": "purple"
+        "Urgent 🔴": "#ff4d4d",
+        "Ideas 🔵": "#4da6ff",
+        "Tasks 🟢": "#33cc33",
+        "Inspiration 🟣": "#b366ff"
     }
 
-    # Crear filas de 4 columnas para mostrar blobs
-    num_cols = 4
-    for i in range(0, len(df), num_cols):
-        cols = st.columns(num_cols)
-        for j, col in enumerate(cols):
-            if i + j >= len(df):
-                break
-            row = df.iloc[i + j]
-            size = blob_size(row)
-            color = colors.get(row["category"], "gray")
-            created_str = row["created_date"].strftime("%Y-%m-%d %H:%M") if pd.notna(row["created_date"]) else "N/A"
-            due_str = row["due_date"].strftime("%Y-%m-%d") if pd.notna(row["due_date"]) else "N/A"
-            # Mostrar blob como botón estilo CSS
-            col.markdown(
+    for idx, row in df.iterrows():
+        size = blob_size(row)
+        color = colors.get(row["category"], "gray")
+        
+        # Crear un expander con título grande y color de fondo
+        with st.expander(f"{row['title']} ({row['category']})"):
+            st.markdown(
                 f"""
                 <div style="
                     width:{size}px;
@@ -82,11 +75,19 @@ if not df.empty:
                     display:flex;
                     align-items:center;
                     justify-content:center;
-                    margin:auto;
-                " title="{row['title']} | {row['category']} | Due: {due_str} | Created: {created_str} | {row['description']}">
+                    font-weight:bold;
+                    color:white;
+                    font-size:16px;
+                    margin-bottom:10px;
+                    ">
+                    {row['title']}
                 </div>
                 """,
                 unsafe_allow_html=True
             )
+            st.write(f"**Category:** {row['category']}")
+            st.write(f"**Created:** {row['created_date'].strftime('%Y-%m-%d %H:%M') if pd.notna(row['created_date']) else 'N/A'}")
+            st.write(f"**Due Date:** {row['due_date'].strftime('%Y-%m-%d') if pd.notna(row['due_date']) else 'N/A'}")
+            st.write(f"**Description:** {row['description']}")
 else:
     st.info("No notes yet. Add your first note from the sidebar! 🚀")
