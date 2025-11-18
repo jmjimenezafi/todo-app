@@ -36,6 +36,15 @@ if st.sidebar.button("Launch Note into the Universe 🚀"):
     st.balloons()
     st.success("🌟 Note launched into the universe!")
 
+
+# --- Function to calculate planet size based on due date ---
+def size_from_due(row):
+    if pd.notna(row["due_date"]):
+        delta = (row["due_date"] - datetime.now()).days
+        return max(5, 50 - delta)  # bigger = more urgent
+    else:
+        return 10  # default size if no due date
+
 # --- Prepare data for visualization ---
 if not df.empty:
     viz_df = df.copy()
