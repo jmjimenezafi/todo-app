@@ -32,10 +32,13 @@ if st.sidebar.button("Launch Note into the Universe 🚀"):
         "due_date": due_date_val
     }
     df = pd.concat([df, pd.DataFrame([new_row])], ignore_index=True)
-    df.to_csv(DATA_FILE, index=False)
+    df.to_csv(DATA_FILE, index=False)   
     st.balloons()
     st.success("🌟 Note launched into the universe!")
 
+# --- Convert dates before using them ---
+df["created_date"] = pd.to_datetime(df["created_date"], errors="coerce")
+df["due_date"] = pd.to_datetime(df["due_date"], errors="coerce")
 
 # --- Function to calculate planet size based on due date ---
 def size_from_due(row):
@@ -48,10 +51,6 @@ def size_from_due(row):
 # --- Prepare data for visualization ---
 if not df.empty:
     viz_df = df.copy()
-
-    # Convert dates
-    viz_df["created_date"] = pd.to_datetime(viz_df["created_date"])
-    viz_df["due_date"] = pd.to_datetime(viz_df["due_date"], errors="coerce")
 
     # Map categories to numbers
     category_map = {cat: i for i, cat in enumerate(viz_df["category"].unique())}
