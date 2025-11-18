@@ -53,6 +53,7 @@ st.subheader("🫧 Your Notes as Cosmic Blobs")
 
 if not df.empty:
     blobs_html = "<div style='display:flex; flex-wrap: wrap; gap: 15px;'>"
+    
     for idx, row in df.iterrows():
         size = blob_size(row)
         color = {
@@ -62,9 +63,13 @@ if not df.empty:
             "Inspiration 🟣": "purple"
         }.get(row["category"], "gray")
         
-        # Tooltip con detalles
-        tooltip = f"{row['title']} ({row['category']})\nDue: {row['due_date']}\nCreated: {row['created_date']}\n{row['description']}"
-        tooltip = tooltip.replace("\n", " | ")
+        # Convert timestamps to string
+        created_str = row["created_date"].strftime("%Y-%m-%d %H:%M") if pd.notna(row["created_date"]) else "N/A"
+        due_str = row["due_date"].strftime("%Y-%m-%d") if pd.notna(row["due_date"]) else "N/A"
+        
+        # Tooltip en una sola línea
+        tooltip = f"{row['title']} ({row['category']}) | Due: {due_str} | Created: {created_str} | {row['description']}"
+        tooltip = tooltip.replace('"', "'")  # evitar comillas dobles
         
         blob_div = f"""
         <div title="{tooltip}" 
@@ -74,15 +79,13 @@ if not df.empty:
                  background-color:{color};
                  border-radius:50%;
                  display:inline-block;
-                 text-align:center;
-                 vertical-align:middle;
-                 cursor: pointer;
-                 ">
+                 cursor:pointer;
+             ">
         </div>
         """
         blobs_html += blob_div
-    blobs_html += "</div>"
     
+    blobs_html += "</div>"
     st.markdown(blobs_html, unsafe_allow_html=True)
     
     st.subheader("Table of Notes")
